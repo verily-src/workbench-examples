@@ -4,6 +4,15 @@ PARSING: the `wb ... --format=JSON` field names are not documented, so parsing
 is tolerant: any string that looks like an email is the principal, any
 "role"/"roles" key is the role set, and any name/id key names a group or pod.
 Run either script with --raw-dump to inspect the real JSON first.
+
+COMMAND SYNTAX: The wb CLI commands for granting roles have varying documentation:
+- pod role grant: Officially documented (verified)
+- group role grant user: Inferred from pattern matching (UNVERIFIED - must confirm with --help)
+- organization role grant user: Inferred from pattern matching (UNVERIFIED - must confirm with --help)
+
+Before using --apply, verify commands match your wb CLI version by running:
+  wb group role grant user --help
+  wb organization role grant user --help
 """
 import csv
 import json
@@ -17,6 +26,7 @@ POD_KEYS = ("id", "name", "podid", "pod_id")
 
 
 def wb(args, wb_bin="wb"):
+    """Run a wb CLI command. Raises RuntimeError with stderr/stdout on failure."""
     p = subprocess.run([wb_bin] + args, capture_output=True, text=True)
     if p.returncode != 0:
         raise RuntimeError(f"wb {' '.join(args)} failed: {p.stderr.strip() or p.stdout.strip()}")
@@ -116,6 +126,42 @@ def raw_dump(org, groups, pods, wb_bin):
         print(wb(["pod", "role", "list", "--org", org, "--pod", pods[0], "--format=JSON"], wb_bin))
     print("--- org user list")
     print(wb(["organization", "user", "list", "--org", org, "--format=JSON"], wb_bin))
+
+
+def verify_grant_commands(wb_bin="wb"):
+    """
+    Verify that the grant command syntax is correct for this wb CLI version.
+    Returns (success: bool, messages: list[str]).
+    Messages explain which commands were found and which are missing/incorrect.
+    """
+    messages = []
+    all_ok = True
+    
+    # POD_GRANT is documented and should work
+    try:
+        wb(["pod", "role", "grant", "--help"], wb_bin)
+        messages.append("✓ pod role grant: documented command found")
+    except RuntimeError as e:
+        messages.append(f"✗ pod role grant: {str(e)}")
+        all_ok = False
+    
+    # GROUP_GRANT is unverified - check if the command exists
+    try:
+        wb(["group", "role", "grant", "user", "--help"], wb_bin)
+        messages.append("✓ group role grant user: command found (verify flag order: --name, --org, --email, --role)")
+    except RuntimeError as e:
+        messages.append(f"✗ group role grant user: {str(e)}")
+        all_ok = False
+    
+    # ORG_GRANT is unverified - check if the command exists
+    try:
+        wb(["organization", "role", "grant", "user", "--help"], wb_bin)
+        messages.append("✓ organization role grant user: command found (verify flag order: --org, --email, --role)")
+    except RuntimeError as e:
+        messages.append(f"✗ organization role grant user: {str(e)}")
+        all_ok = False
+    
+    return all_ok, messages
 
 
 def snapshot(org, groups, pods, wb_bin, include_org_roles=False):

@@ -7,6 +7,13 @@ Use after wb_migrate_access.py, and again just before disabling old accounts
 (plan Phase 4). Exit code 0 = every user passes; 2 = at least one gap or
 problem, so it can gate a checklist or CI step.
 
+BEFORE RUNNING
+==============
+If you haven't yet, verify the wb grant command syntax:
+  python3 wb_migrate_access.py --org <org> --map <map> --verify-commands
+
+EXAMPLES
+========
   python3 wb_verify_access.py --org oxford-imcm --map wave1.csv
 
 Checks per user
@@ -19,8 +26,8 @@ access follows from group membership; individually shared workspaces and
 direct data collection grants must still be spot-checked by logging in as the
 new user (plan section 6 checklist).
 
-Written from the published `wb` CLI reference; not yet run against oxford-imcm.
-Use --raw-dump to confirm JSON parsing first.
+Written from the published `wb` CLI reference; command syntax must be verified
+before use. Use --raw-dump to confirm JSON parsing first if needed.
 """
 import argparse
 import datetime
